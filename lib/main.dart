@@ -32,6 +32,11 @@ class MyAppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setCurrent(WordPair pair) {
+    current = pair;
+    notifyListeners();
+  }
+
   var favorites = <WordPair>[];
 
   void toggleFavorite() {
@@ -57,12 +62,14 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
 
+    var appState = context.watch<MyAppState>();
+
     Widget page;
     switch(selectedIndex) {
       case(0):
         page = GeneratorPage();
       case(1):
-        page = Placeholder();
+        page = FavoritesPage();
       default:
         throw UnimplementedError("no widget for $selectedIndex");
     }
@@ -81,7 +88,13 @@ class _MyHomePageState extends State<MyHomePage> {
                       label: Text('Home'),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(Icons.favorite),
+                      icon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.favorite),
+                          Text("${appState.favorites.length}")
+                        ],
+                      ),
                       label: Text('Favorites'),
                     ),
                   ],
@@ -104,6 +117,58 @@ class _MyHomePageState extends State<MyHomePage> {
         );
       }
     );
+  }
+}
+
+class FavoritesPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    var appState = context.watch<MyAppState>();
+    var favorites = appState.favorites;
+
+    if (favorites.isEmpty) {
+      return Center(
+        child: Text("No favorites yet."),
+      );
+    }
+
+    return ListView(
+      children: [
+        for (var item in favorites)
+          Padding(
+            padding: const EdgeInsets.all(5),
+            child: Card(child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: ListCardContent(item: item),
+            ),),
+          ),
+      ],
+    );
+  }
+}
+
+class ListCardContent extends StatelessWidget {
+  const ListCardContent({
+    super.key,
+    required this.item,
+  });
+
+  final WordPair item;
+
+  @override
+  Widget build(BuildContext context) {
+    var appState = context.watch<MyAppState>();
+
+    return ListTile(
+            leading: IconButton(
+              onPressed: () {
+                appState.setCurrent(item);
+                appState.toggleFavorite();
+              },
+              icon: Icon(Icons.favorite),
+            ),
+            title: Text(item.asLowerCase),
+          );
   }
 }
 
